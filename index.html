@@ -1,1 +1,88 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACCESS GRANTED</title>
+<style>
+  :root { --g:#00ff66; --bg:#000; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); overflow:hidden; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; }
+  .center { position:fixed; inset:0; display:flex; flex-direction:column;
+            align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #word { font-family:"Courier New",monospace; font-weight:700; color:var(--g);
+          font-size:clamp(40px,12vw,150px); letter-spacing:.05em; margin:0;
+          text-shadow:0 0 12px var(--g),0 0 40px var(--g); position:relative;
+          animation:flicker 4s infinite; direction:ltr; }
+  #word::before,#word::after { content:attr(data-text); position:absolute; inset:0; }
+  #word::before { color:#ff2bd6; transform:translate(3px,0); mix-blend-mode:screen;
+                  animation:glitch1 2.5s infinite steps(1); }
+  #word::after  { color:#18e0ff; transform:translate(-3px,0); mix-blend-mode:screen;
+                  animation:glitch2 2.5s infinite steps(1); }
+  #sub { font-family:"Courier New",monospace; color:var(--g); opacity:.8;
+         font-size:clamp(14px,2.5vw,24px); margin-top:24px; min-height:1.4em; direction:ltr; }
+  #sub::after { content:"█"; animation:blink 1s steps(1) infinite; }
+  a.btn { margin-top:32px; padding:12px 28px; border:1px solid var(--g); color:var(--g);
+          font-family:"Courier New",monospace; text-decoration:none; font-size:18px;
+          background:rgba(0,0,0,.6); transition:background .2s,color .2s; }
+  a.btn:hover,a.btn:focus-visible { background:var(--g); color:#000; outline:none; }
+  @keyframes blink { 50% { opacity:0; } }
+  @keyframes flicker { 0%,92%,100% { opacity:1; } 93% { opacity:.6; } 95% { opacity:1; } 97% { opacity:.7; } }
+  @keyframes glitch1 { 0%,90%,100% { clip-path:inset(0 0 100% 0); }
+                       91% { clip-path:inset(10% 0 60% 0); } 94% { clip-path:inset(55% 0 20% 0); } }
+  @keyframes glitch2 { 0%,88%,100% { clip-path:inset(100% 0 0 0); }
+                       89% { clip-path:inset(40% 0 35% 0); } 93% { clip-path:inset(5% 0 80% 0); } }
+  @media (prefers-reduced-motion:reduce) { #word,#word::before,#word::after { animation:none; } }
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+
+<div class="center">
+  <!-- ✏️ غيّر الكلمة الكبيرة هنا (في المكانين بنفس الكلمة) -->
+  <h1 id="word" data-text="HACKED">HACKED</h1>
+
+  <!-- ✏️ غيّر الرسالة الصغيرة هنا -->
+  <div id="sub"></div>
+
+  <!-- ✏️ زرار اختياري: شيله لو مش عايزه، أو غيّر اللينك -->
+  <a class="btn" href="https://t.me/s22bc/2644">&gt; ENTER</a>
+</div>
+
+<script>
+  // ✏️ الرسالة اللي بتتكتب حرف حرف
+  const MESSAGE = "System breached... welcome.";
+
+  // ---- Matrix rain ----
+  const c = document.getElementById("rain"), x = c.getContext("2d");
+  const chars = "アイウエオカキクケコサシスセソ0123456789ABCDEF<>/\\{}#$%".split("");
+  const size = 16; let cols, drops;
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    cols = Math.floor(c.width / size);
+    drops = Array.from({length: cols}, () => Math.random() * -50);
+  }
+  resize(); addEventListener("resize", resize);
+  function draw() {
+    x.fillStyle = "rgba(0,0,0,.08)"; x.fillRect(0, 0, c.width, c.height);
+    x.font = size + "px monospace";
+    for (let i = 0; i < cols; i++) {
+      x.fillStyle = Math.random() > .975 ? "#d6ffe6" : "#00ff66";
+      x.fillText(chars[Math.floor(Math.random() * chars.length)], i * size, drops[i] * size);
+      if (drops[i] * size > c.height && Math.random() > .975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+  setInterval(draw, 45);
+
+  // ---- Typing effect ----
+  const sub = document.getElementById("sub"); let i = 0;
+  (function type() {
+    if (i <= MESSAGE.length) { sub.firstChild ? sub.firstChild.nodeValue = MESSAGE.slice(0, i)
+                               : sub.prepend(MESSAGE.slice(0, i)); i++; setTimeout(type, 90); }
+  })();
+</script>
+</body>
+</html>
