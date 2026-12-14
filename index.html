@@ -1,88 +1,130 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ACCESS GRANTED</title>
+<title>تم الاختراق</title>
 <style>
-  :root { --g:#00ff66; --bg:#000; }
+  :root { --r:#ff2a2a; --g:#0aff9d; --bg:#05080a; }
   * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; background:var(--bg); overflow:hidden; }
-  canvas { position:fixed; inset:0; width:100%; height:100%; }
+  html,body { margin:0; height:100%; background:var(--bg); overflow:hidden;
+              font-family:"Tahoma","Segoe UI",sans-serif; }
+  .scan { position:fixed; inset:0; background:
+          radial-gradient(circle at 50% 50%, rgba(255,42,42,.08), transparent 60%);
+          animation:pulse 3s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:.6; } 50% { opacity:1; } }
+  .grid { position:fixed; inset:0; background-image:
+          linear-gradient(rgba(255,42,42,.08) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255,42,42,.08) 1px, transparent 1px);
+          background-size:40px 40px; animation:drift 8s linear infinite; }
+  @keyframes drift { from { background-position:0 0; } to { background-position:40px 40px; } }
+  .scanline { position:fixed; left:0; right:0; height:3px;
+              background:linear-gradient(90deg,transparent,var(--r),transparent);
+              box-shadow:0 0 20px var(--r); animation:sweep 2.2s linear infinite; }
+  @keyframes sweep { from { top:-5%; } to { top:105%; } }
+
   .center { position:fixed; inset:0; display:flex; flex-direction:column;
-            align-items:center; justify-content:center; text-align:center; padding:20px; }
-  #word { font-family:"Courier New",monospace; font-weight:700; color:var(--g);
-          font-size:clamp(40px,12vw,150px); letter-spacing:.05em; margin:0;
-          text-shadow:0 0 12px var(--g),0 0 40px var(--g); position:relative;
-          animation:flicker 4s infinite; direction:ltr; }
-  #word::before,#word::after { content:attr(data-text); position:absolute; inset:0; }
-  #word::before { color:#ff2bd6; transform:translate(3px,0); mix-blend-mode:screen;
-                  animation:glitch1 2.5s infinite steps(1); }
-  #word::after  { color:#18e0ff; transform:translate(-3px,0); mix-blend-mode:screen;
-                  animation:glitch2 2.5s infinite steps(1); }
-  #sub { font-family:"Courier New",monospace; color:var(--g); opacity:.8;
-         font-size:clamp(14px,2.5vw,24px); margin-top:24px; min-height:1.4em; direction:ltr; }
-  #sub::after { content:"█"; animation:blink 1s steps(1) infinite; }
-  a.btn { margin-top:32px; padding:12px 28px; border:1px solid var(--g); color:var(--g);
-          font-family:"Courier New",monospace; text-decoration:none; font-size:18px;
-          background:rgba(0,0,0,.6); transition:background .2s,color .2s; }
-  a.btn:hover,a.btn:focus-visible { background:var(--g); color:#000; outline:none; }
+            align-items:center; justify-content:center; text-align:center; padding:24px; }
+
+  #stage1 { display:flex; flex-direction:column; align-items:center; gap:14px; width:min(92vw,460px); }
+  #ring { width:140px; height:140px; border-radius:50%; border:3px solid rgba(255,42,42,.25);
+          border-top-color:var(--r); animation:spin 1.1s linear infinite; position:relative;
+          display:flex; align-items:center; justify-content:center; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #ringpct { color:var(--r); font-size:22px; font-weight:700; }
+  #log { color:#8fffd0; font-size:13px; text-align:right; width:100%; min-height:120px;
+         opacity:.9; line-height:1.7; }
+  .barwrap { width:100%; height:10px; border-radius:6px; background:rgba(255,255,255,.08);
+             overflow:hidden; }
+  .barfill { height:100%; width:0%; background:linear-gradient(90deg,var(--r),#ff7a2a);
+             box-shadow:0 0 14px var(--r); }
+
+  #stage2 { display:none; flex-direction:column; align-items:center; }
+  #title { font-weight:800; color:var(--r); font-size:clamp(30px,8vw,64px); margin:0;
+           text-shadow:0 0 18px rgba(255,42,42,.8); animation:flicker 3.5s infinite; }
+  @keyframes flicker { 0%,91%,100% { opacity:1; } 92% { opacity:.55; } 94% { opacity:1; } 96% { opacity:.7; } }
+  #sub { color:#8fffd0; font-size:clamp(14px,2.3vw,20px); margin-top:18px; min-height:1.4em; }
+  #sub::after { content:"▌"; animation:blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity:0; } }
-  @keyframes flicker { 0%,92%,100% { opacity:1; } 93% { opacity:.6; } 95% { opacity:1; } 97% { opacity:.7; } }
-  @keyframes glitch1 { 0%,90%,100% { clip-path:inset(0 0 100% 0); }
-                       91% { clip-path:inset(10% 0 60% 0); } 94% { clip-path:inset(55% 0 20% 0); } }
-  @keyframes glitch2 { 0%,88%,100% { clip-path:inset(100% 0 0 0); }
-                       89% { clip-path:inset(40% 0 35% 0); } 93% { clip-path:inset(5% 0 80% 0); } }
-  @media (prefers-reduced-motion:reduce) { #word,#word::before,#word::after { animation:none; } }
+
+  @media (prefers-reduced-motion:reduce) {
+    #title, .scanline, .grid, .scan, #ring { animation:none; }
+  }
 </style>
 </head>
 <body>
-<canvas id="rain"></canvas>
+<div class="scan"></div>
+<div class="grid"></div>
+<div class="scanline"></div>
 
 <div class="center">
-  <!-- ✏️ غيّر الكلمة الكبيرة هنا (في المكانين بنفس الكلمة) -->
-  <h1 id="word" data-text="تم تهكير و تحميل جميع بيانات حساباتك">تم تهكير و تحميل جميع بيانات حساباتك</h1>
 
-  <!-- ✏️ غيّر الرسالة الصغيرة هنا -->
-  <div id="sub"></div>
+  <div id="stage1">
+    <div id="ring"><span id="ringpct">0%</span></div>
+    <div class="barwrap"><div class="barfill" id="bar"></div></div>
+    <div id="log"></div>
+  </div>
 
-  <!-- ✏️ زرار اختياري: شيله لو مش عايزه، أو غيّر اللينك -->
-  <a class="btn" href="https://t.me/s22bc/2644">&gt; ENTER</a>
+  <div id="stage2">
+    <!-- ✏️ غيّر العنوان هنا -->
+    <h1 id="title">تم الاختراق</h1>
+    <div id="sub"></div>
+  </div>
+
 </div>
 
 <script>
-  // ✏️ الرسالة اللي بتتكتب حرف حرف
-  const MESSAGE = "System breached... welcome.";
+  // ✏️ الأسطر اللي بتظهر أثناء "الفحص" — غيّرها زي ما تحب
+  const LOG_LINES = [
+    "جارِ الاتصال بالجهاز...",
+    "تجاوز الحماية...",
+    "الدخول إلى الملفات...",
+    "فحص جهات الاتصال ✔",
+    "فحص الصور ✔",
+    "فحص الرسائل ✔",
+    "نسخ البيانات..."
+  ];
+  // ✏️ الرسالة اللي بتتكتب بعد ما النسبة توصل 100%
+  const FINAL_MESSAGE = "تم نسخ جميع البيانات بنجاح.";
 
-  // ---- Matrix rain ----
-  const c = document.getElementById("rain"), x = c.getContext("2d");
-  const chars = "アイウエオカキクケコサシスセソ0123456789ABCDEF<>/\\{}#$%".split("");
-  const size = 16; let cols, drops;
-  function resize() {
-    c.width = innerWidth; c.height = innerHeight;
-    cols = Math.floor(c.width / size);
-    drops = Array.from({length: cols}, () => Math.random() * -50);
-  }
-  resize(); addEventListener("resize", resize);
-  function draw() {
-    x.fillStyle = "rgba(0,0,0,.08)"; x.fillRect(0, 0, c.width, c.height);
-    x.font = size + "px monospace";
-    for (let i = 0; i < cols; i++) {
-      x.fillStyle = Math.random() > .975 ? "#d6ffe6" : "#00ff66";
-      x.fillText(chars[Math.floor(Math.random() * chars.length)], i * size, drops[i] * size);
-      if (drops[i] * size > c.height && Math.random() > .975) drops[i] = 0;
-      drops[i]++;
-    }
-  }
-  setInterval(draw, 45);
+  const logEl = document.getElementById("log");
+  const bar = document.getElementById("bar");
+  const ringpct = document.getElementById("ringpct");
+  let shown = [];
+  let p = 0;
 
-  // ---- Typing effect ----
-  const sub = document.getElementById("sub"); let i = 0;
-  (function type() {
-    if (i <= MESSAGE.length) { sub.firstChild ? sub.firstChild.nodeValue = MESSAGE.slice(0, i)
-                               : sub.prepend(MESSAGE.slice(0, i)); i++; setTimeout(type, 90); }
-  })();
+  function addLine(idx) {
+    if (idx >= LOG_LINES.length) return;
+    shown.push(LOG_LINES[idx]);
+    logEl.textContent = shown.join(" \n");
+    setTimeout(() => addLine(idx + 1), 600 + Math.random() * 400);
+  }
+  addLine(0);
+
+  function tick() {
+    p += Math.random() * 3 + 1;
+    if (p >= 100) p = 100;
+    bar.style.width = p + "%";
+    ringpct.textContent = Math.floor(p) + "%";
+    if (p < 100) setTimeout(tick, 130);
+    else setTimeout(showStage2, 900);
+  }
+  setTimeout(tick, 600);
+
+  function showStage2() {
+    document.getElementById("stage1").style.display = "none";
+    const s2 = document.getElementById("stage2");
+    s2.style.display = "flex";
+    const sub = document.getElementById("sub");
+    let i = 0;
+    (function type() {
+      if (i <= FINAL_MESSAGE.length) {
+        sub.firstChild ? sub.firstChild.nodeValue = FINAL_MESSAGE.slice(0, i)
+                        : sub.prepend(FINAL_MESSAGE.slice(0, i));
+        i++; setTimeout(type, 90);
+      }
+    })();
+  }
 </script>
 </body>
 </html>
